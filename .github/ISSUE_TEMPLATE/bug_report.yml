@@ -1,0 +1,64 @@
+name: Bug Report
+description: Report a bug, crash, or unexpected behavior in SleekLocal Press
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in **SleekLocal Press**! You can attach a redacted diagnostics zip from **Tools & Maintenance -> CLI & Diagnostics -> Export Diagnostic Logs (.zip)** (or paste `slpress doctor --json` output below). Passwords and secrets are scrubbed automatically.
+
+  - type: input
+    id: version
+    attributes:
+      label: SleekLocal Press Version
+      description: Shown in the top-left of the Desktop app, or run `slpress version`
+      placeholder: "0.1.0"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Windows Version & Hardware
+      description: e.g., Windows 10 22H2 / Windows 11 24H2, RAM, SSD/HDD
+      placeholder: "Windows 10 Pro (Build 19045), 8 GB RAM"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Installation Method
+      options:
+        - Windows Installer (.exe)
+        - Portable Zip (.zip)
+        - Built from source (Go)
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: Clear description of the bug and what you expected to happen.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Click + New Site (or run `slpress create test-site`)
+        2. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics (`slpress doctor --json`, logs, or exported diagnostics zip)
+      render: text
+    validations:
+      required: false

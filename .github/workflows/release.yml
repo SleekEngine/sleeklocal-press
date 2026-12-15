@@ -1,0 +1,173 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version tag (e.g. v0.1.0)"
+        required: true
+        default: "v0.1.0"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build Portable Zip & Zero-Admin Installer
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        env:
+          GIT_DEFAULT_HASH: sha256
+
+      - name: Resolve release version
+        id: ver
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          $rawTag = if ($env:EVENT_NAME -eq "workflow_dispatch") { $env:INPUT_VERSION } else { $env:REF_NAME }
+          $cleanVer = $rawTag.Trim().TrimStart("v", "V")
+          if ([string]::IsNullOrWhiteSpace($cleanVer)) { throw "Empty release version" }
+          if ($cleanVer -notmatch '^[0-9A-Za-z][0-9A-Za-z._-]{0,63}$') { throw "Invalid release version format: $cleanVer" }
+          "tag=v$cleanVer" >> $env:GITHUB_OUTPUT
+          "version=$cleanVer" >> $env:GITHUB_OUTPUT
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify embedded runtimes.json minisign signature
+        run: |
+          go run ./tools/sign-manifest -verify-file runtimes.json
+
+      - name: Run unit tests before packaging
+        env:
+          CGO_ENABLED: "0"
+        run: |
+          go test -count=1 ./...
+
+      - name: Install Inno Setup 6 (free OSS installer compiler)
+        run: |
+          if (-not (Test-Path "C:\Program Files (x86)\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+          }
+
+      # Security: Never expose SLEEK_MINISIGN_KEY in the same job that runs third-party choco install.
+      - name: Build release artifacts
+        env:
+          RELEASE_VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          ./packaging/build-release.ps1 `
+            -Version "$env:RELEASE_VERSION" `
+            -RequireInstaller
+
+      - name: Upload built release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-artifacts-unsigned
+          path: .local/release/v${{ steps.ver.outputs.version }}/*
+          if-no-files-found: error
+
+  # Security: Isolated minimal job dedicated solely to signing SHA256SUMS.txt with SLEEK_MINISIGN_KEY.
+  # Runs zero third-party package installers (no choco).
+  sign-checksums:
+    name: Sign SHA256SUMS.txt (Isolated Minisign Job)
+    needs: [build]
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        env:
+          GIT_DEFAULT_HASH: sha256
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts-unsigned
+          path: .local/release-final
+
+      - name: Sign SHA256SUMS.txt with Minisign (if configured)
+        env:
+          SLEEK_MINISIGN_KEY: ${{ secrets.SLEEK_MINISIGN_KEY }}
+        run: |
+          if (-not [string]::IsNullOrWhiteSpace($env:SLEEK_MINISIGN_KEY)) {
+            go run ./tools/sign-manifest -sign-file .local/release-final/SHA256SUMS.txt
+          } else {
+            Write-Host "SLEEK_MINISIGN_KEY secret not configured; skipping SHA256SUMS.txt.minisig."
+          }
+
+      - name: Upload final release artifacts
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-artifacts-final
+          path: .local/release-final/*
+          if-no-files-found: error
+
+  draft-release:
+    name: Create Draft GitHub Release
+    needs: [build, sign-checksums]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Download final release artifacts
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: release-artifacts-final
+          path: .local/release-upload
+
+      - name: Create Draft GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.build.outputs.tag }}
+        run: |
+          $tag = $env:RELEASE_TAG
+          $signingNote = "Note: Open-source Windows builds may show a Windows SmartScreen prompt on first run because they do not carry a paid commercial Authenticode certificate. Verify SHA256SUMS.txt (and SHA256SUMS.txt.minisig) before running, then choose **More info -> Run anyway**."
+
+          $notes = @"
+          ## SleekLocal Press $tag
+
+          Fast, lightweight local WordPress workspace for Windows with ~14-18 MB idle RAM, 1-click local HTTPS, PHP/WordPress/MariaDB switching, non-destructive LocalWP import, 1-click Site Shell, and built-in AI coding assistant (MCP) support.
+
+          ### Downloads
+          - **Windows Installer (Recommended):** ``SleekLocal-Press-$tag-windows-amd64-setup.exe`` (no Administrator prompt required; lets you choose any drive for your sites folder)
+          - **Portable Zip:** ``SleekLocal-Press-$tag-windows-amd64-portable.zip`` (extract anywhere and run)
+          - **Checksums & Signatures:** ``SHA256SUMS.txt`` (plus ``SHA256SUMS.txt.minisig`` verified by ``slpress update``)
+
+          ### Verification & SmartScreen
+          $signingNote
+          "@
+
+          New-Item -ItemType Directory -Force -Path ".local" | Out-Null
+          $notesPath = ".local/release-notes.md"
+          [System.IO.File]::WriteAllText($notesPath, $notes, (New-Object System.Text.UTF8Encoding($false)))
+          $files = Get-ChildItem -Path .local/release-upload -File | ForEach-Object { $_.FullName }
+          gh release create $tag @files --repo "$env:GH_REPO" --draft --title "SleekLocal Press $tag" --notes-file $notesPath

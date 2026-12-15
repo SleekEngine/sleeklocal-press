@@ -1,0 +1,96 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    name: Windows CGO_ENABLED=0 Build & Test
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      CGO_ENABLED: "0"
+      GOOS: windows
+      GOARCH: amd64
+      GIT_DEFAULT_HASH: sha256
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+
+      - name: Set up Go
+        uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16 # v6.5.0
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Verify embedded runtimes.json minisign signature
+        run: |
+          go run ./tools/sign-manifest -verify-file runtimes.json
+
+      - name: Generate Windows PE .syso resources
+        run: |
+          go run ./tools/gen-syso -version 0.1.0-ci
+
+      - name: Build all 3 stripped binaries (CGO_ENABLED=0)
+        run: |
+          New-Item -ItemType Directory -Force -Path .local/ci-bin | Out-Null
+          go build -trimpath -ldflags="-s -w -X main.Version=0.1.0-ci" -o .local/ci-bin/slpress.exe ./cmd/slpress
+          go build -trimpath -ldflags="-H=windowsgui -s -w -X main.Version=0.1.0-ci" -o .local/ci-bin/slpressd.exe ./cmd/slpressd
+          go build -tags "desktop,production" -trimpath -ldflags="-H=windowsgui -s -w -X main.Version=0.1.0-ci" -o .local/ci-bin/slpress-desktop.exe ./cmd/slpress-desktop
+
+      - name: Enforce 0 SQLite & thin-client dependency boundary
+        run: |
+          $sleekDeps = go list -deps ./cmd/slpress
+          $sleekBad = @($sleekDeps | Where-Object { $_ -match "modernc\.org/sqlite|github\.com/SleekEngine/sleeklocal-press/internal/state" })
+          if ($sleekBad.Count -gt 0) {
+            throw "Forbidden SQLite/state dependency in cmd/slpress: $($sleekBad -join ', ')"
+          }
+          $sleekMods = go version -m .local/ci-bin/slpress.exe
+          if ($sleekMods -match "modernc\.org/sqlite") {
+            throw "modernc.org/sqlite found in compiled slpress.exe"
+          }
+
+          $desktopDeps = go list -tags "desktop,production" -deps ./cmd/slpress-desktop
+          $desktopBad = @($desktopDeps | Where-Object { $_ -match "modernc\.org/sqlite|github\.com/SleekEngine/sleeklocal-press/internal/(state|sites|runtimes|daemon)" })
+          if ($desktopBad.Count -gt 0) {
+            throw "Forbidden dependency in cmd/slpress-desktop: $($desktopBad -join ', ')"
+          }
+          $desktopMods = go version -m .local/ci-bin/slpress-desktop.exe
+          if ($desktopMods -match "modernc\.org/sqlite") {
+            throw "modernc.org/sqlite found in compiled slpress-desktop.exe"
+          }
+          Write-Host "Thin-client boundary verified: 0 SQLite deps in slpress.exe and slpress-desktop.exe."
+
+      - name: Verify compiled PE version metadata
+        run: |
+          foreach ($name in @("slpress.exe", "slpressd.exe", "slpress-desktop.exe")) {
+            $vi = (Get-Item ".local/ci-bin/$name").VersionInfo
+            if ($vi.ProductName -ne "SleekLocal Press" -or $vi.CompanyName -ne "SleekEngine") {
+              throw "$name missing expected PE metadata: ProductName='$($vi.ProductName)' CompanyName='$($vi.CompanyName)'"
+            }
+            Write-Host "$name -> Product=$($vi.ProductName) Company=$($vi.CompanyName) Version=$($vi.ProductVersion) Desc=$($vi.FileDescription)"
+          }
+
+      - name: Run unit tests
+        run: |
+          go test -count=1 ./...
+
+      - name: Clean generated .syso files
+        if: always()
+        run: |
+          if (Test-Path "go.mod") {
+            go run ./tools/gen-syso -clean
+          }

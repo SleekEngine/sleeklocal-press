@@ -1,0 +1,26 @@
+.local/
+
+# Compiled binaries
+*.exe
+*.exe.old
+*.new.exe
+*.dll
+*.so
+*.dylib
+*.syso
+bin/
+dist/
+!cmd/slpress-desktop/frontend/dist/
+!cmd/slpress-desktop/frontend/dist/**
+
+# Build & test artifacts
+*.test
+*.out
+coverage.txt
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/

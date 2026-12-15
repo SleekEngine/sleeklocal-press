@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SleekLocal Press</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-window" id="appWindow">
+    <!-- 34px Integrated Frameless Titlebar -->
+    <div class="titlebar" id="titlebar">
+      <div class="titlebar-left">
+        <span class="titlebar-app-dot" aria-hidden="true"></span>
+        <span class="titlebar-title">SleekLocal Press</span>
+        <span class="titlebar-sep" aria-hidden="true">·</span>
+        <span class="titlebar-context" id="titlebarContext">Local WordPress</span>
+      </div>
+      <div class="titlebar-center">
+        <button type="button" class="titlebar-search-btn" id="btnTitlebarSearch" title="Open Command Palette (Ctrl+K)">
+          <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.5"/><path d="M10.7 10.7L13.8 13.8"/></svg>
+          <span>Search sites &amp; commands…</span>
+          <kbd class="kbd-hint">Ctrl+K</kbd>
+        </button>
+      </div>
+      <div class="titlebar-controls">
+        <button type="button" class="win-btn" id="btnWinMin" title="Minimize" aria-label="Minimize">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M2 6h8"/></svg>
+        </button>
+        <button type="button" class="win-btn" id="btnWinMax" title="Maximize" aria-label="Maximize">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.2" id="winMaxIcon"><rect x="2.2" y="2.2" width="7.6" height="7.6" rx="1"/></svg>
+        </button>
+        <button type="button" class="win-btn win-btn-close" id="btnWinClose" title="Close window (sites keep running in tray)" aria-label="Close">
+          <svg viewBox="0 0 12 12" width="11" height="11" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="app-shell">
+      <!-- Left Master Sidebar -->
+      <aside class="sidebar">
+        <div class="sidebar-top">
+          <div class="brand">
+            <button type="button" class="brand-home-btn" id="btnBrandHome" title="Go to Local Sites">
+              <span class="brand-lockup-wrap">
+                <img class="brand-lockup brand-lockup-light" src="assets/sleeklocal-lockup-light.svg" alt="SleekLocal Press" />
+                <img class="brand-lockup brand-lockup-dark" src="assets/sleeklocal-lockup-dark.svg" alt="SleekLocal Press" />
+                <span class="brand-product-pill">Press</span>
+              </span>
+            </button>
+            <div class="brand-meta">
+              <span class="brand-sub tabular" id="appVersionLabel">v0.1.0</span>
+              <span class="brand-dot" aria-hidden="true">·</span>
+              <button type="button" class="brand-by-link" id="sleekEngineLink" title="https://sleekengine.com">by SleekEngine</button>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-primary btn-new-site" id="btnSidebarNewSite" title="Create New WordPress Site (Ctrl+N)">
+            <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M8 3.25v9.5M3.25 8h9.5"/></svg>
+            <span>New Site</span>
+            <kbd class="kbd-hint kbd-on-accent">Ctrl+N</kbd>
+          </button>
+        </div>
+
+        <!-- Live Sites Rail -->
+        <div class="sidebar-sites">
+          <div class="sidebar-section-head">
+            <button type="button" class="sidebar-section-btn" id="btnLocalSitesHome" title="View Local Sites">LOCAL SITES</button>
+            <div class="sidebar-section-right">
+              <button type="button" class="sidebar-icon-btn" id="btnSidebarSearchToggle" title="Filter sites in sidebar" aria-label="Filter sites">
+                <svg viewBox="0 0 16 16" width="12.5" height="12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.5"/><path d="M10.7 10.7L13.8 13.8"/></svg>
+              </button>
+              <span class="sidebar-count tabular" id="navSitesCount">0</span>
+            </div>
+          </div>
+
+          <div class="sidebar-update-strip" id="sidebarUpdateStrip" hidden>
+            <button type="button" class="sidebar-update-pill" id="btnSidebarUpdateAllWP" title="Update outdated WordPress sites"></button>
+          </div>
+
+          <div class="sidebar-search-wrap" id="sidebarSearchWrap" hidden>
+            <svg class="sidebar-search-icon" viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="7.2" cy="7.2" r="4.5"/><path d="M10.7 10.7L13.8 13.8"/></svg>
+            <input class="sidebar-search-input" id="sidebarSearchInput" type="search" placeholder="Filter name, group, tag…" aria-label="Filter local sites" autocomplete="off" />
+          </div>
+
+          <div class="site-rail" id="sidebarSiteList" role="list" aria-label="Local WordPress sites"></div>
+        </div>
+
+        <!-- Workspace Navigation -->
+        <div class="sidebar-workspace">
+          <div class="sidebar-section-head">
+            <span class="sidebar-section-label">WORKSPACE</span>
+          </div>
+          <nav class="nav-list" aria-label="Workspace navigation">
+            <button type="button" class="nav-item" data-view="mcp" id="navMcp">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.2 5L2 8l3.2 3M10.8 5L14 8l-3.2 3M9.2 3.4l-2.4 9.2"/></svg>
+              <span>AI Assistants (MCP)</span>
+            </button>
+
+            <button type="button" class="nav-item" data-view="tools" id="navTools">
+              <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M10.3 2.7a3.2 3.2 0 00-4 4.2L2.8 10.4a1.3 1.3 0 101.8 1.8l3.5-3.5a3.2 3.2 0 004.2-4l-1.7 1.7-1.6-1.6 1.7-1.7z"/></svg>
+              <span>Tools &amp; Maintenance</span>
+            </button>
+          </nav>
+        </div>
+
+        <!-- Minimal Hairline Sidebar Footer -->
+        <div class="sidebar-footer">
+          <div class="footer-status-row">
+            <div class="footer-daemon" title="SleekLocal Press background service">
+              <span class="dot dot-idle" id="daemonDot"></span>
+              <span class="footer-daemon-state" id="daemonStateText">Connecting…</span>
+              <span class="footer-sep" id="daemonRamSep" hidden>·</span>
+              <span class="footer-daemon-ram tabular" id="daemonTotalRam"></span>
+            </div>
+
+            <div class="theme-switcher" id="themeSwitcher" role="group" aria-label="Theme mode">
+              <button type="button" class="theme-opt active" data-theme-mode="system" title="Follow Windows theme" aria-label="System theme">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2.6" width="12" height="8.4" rx="1.4"/><path d="M5.5 13.4h5M8 11v2.4"/></svg>
+              </button>
+              <button type="button" class="theme-opt" data-theme-mode="light" title="Light theme" aria-label="Light theme">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><circle cx="8" cy="8" r="2.7"/><path d="M8 2v1.3M8 12.7V14M2 8h1.3M12.7 8H14M3.75 3.75l.95.95M11.3 11.3l.95.95M12.25 3.75l-.95.95M4.7 11.3l-.95.95"/></svg>
+              </button>
+              <button type="button" class="theme-opt" data-theme-mode="dark" title="Dark theme" aria-label="Dark theme">
+                <svg viewBox="0 0 16 16" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M13 9.7A5.2 5.2 0 116.3 3a4.2 4.2 0 006.7 6.7z"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="footer-services-row">
+            <span class="footer-services tabular" id="daemonServicesText" title="MariaDB &amp; Local SMTP on port 1025">Database · Local Mail</span>
+            <button type="button" class="footer-stop-all" id="btnStopAllSidebar" hidden>Stop All</button>
+          </div>
+
+          <div class="home-foot" id="homePathFoot" title="System tray active near the Windows clock. Closing this window keeps sites running."></div>
+        </div>
+      </aside>
+
+      <!-- Main Detail Workspace -->
+      <main class="main-area">
+        <!-- Offline Service Recovery Banner -->
+        <div class="offline-banner" id="daemonOfflineBanner" hidden role="alert">
+          <div class="offline-banner-left">
+            <span class="dot dot-error"></span>
+            <span id="daemonOfflineText">SleekLocal's background service is offline. Start it to manage your local sites.</span>
+          </div>
+          <div class="update-banner-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnStartServiceBanner">Start Service</button>
+            <button type="button" class="btn btn-subtle btn-sm" id="btnRetryServiceBanner">Retry</button>
+          </div>
+        </div>
+
+        <!-- Deferred Update Banner -->
+        <div class="update-banner" id="updateBanner" hidden>
+          <div class="update-banner-left">
+            <span class="pill pill-accent">Update Ready</span>
+            <span id="updateBannerText">A verified update is staged and ready to apply.</span>
+          </div>
+          <div class="update-banner-actions">
+            <button type="button" class="btn btn-primary btn-sm" id="btnApplyUpdateBanner">Apply Now</button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnDismissUpdateBanner">Later</button>
+          </div>
+        </div>
+
+        <!-- Active Async Jobs Strip -->
+        <div class="jobs-strip" id="jobsStrip" hidden></div>
+
+        <!-- Dynamic View Container -->
+        <div class="view-container" id="viewContainer">
+          <div class="loading-state">
+            <span class="mini-spinner" style="margin-right:8px;vertical-align:-2px"></span>
+            <span>Starting SleekLocal Press…</span>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Sidebar Right-Click Context Menu -->
+  <div class="ctx-menu" id="siteCtxMenu" role="menu" hidden></div>
+
+  <!-- Modal Root -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-dialog" id="modalDialog" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <!-- Toast Stack -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>

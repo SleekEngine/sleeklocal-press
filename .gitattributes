@@ -1,0 +1,11 @@
+# Normalize source and docs to LF
+*.go text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+.gitignore text eol=lf
+.gitattributes text eol=lf
+
+# Keep signed manifest and signature byte-exact across platforms so minisign hashes never break
+runtimes.json -text
+runtimes.json.minisig -text
