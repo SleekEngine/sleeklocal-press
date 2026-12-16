@@ -15,6 +15,7 @@
 </p>
 
 <p>
+  <a href="#video-tour">Video Tour</a> |
   <a href="#why-sleeklocal-press">Why SleekLocal Press</a> |
   <a href="#screenshots">Screenshots</a> |
   <a href="#download--install">Download</a> |
@@ -25,6 +26,18 @@
 </p>
 
 </div>
+
+---
+
+## Video Tour
+
+<p align="center">
+  <a href="https://sleeklocal.com/press/#demo" title="Watch the 71-second SleekLocal Press product tour">
+    <img src="docs/images/demo-video-poster.jpg" alt="Watch the 71-second SleekLocal Press product tour" width="100%" />
+  </a>
+  <br />
+  <a href="https://sleeklocal.com/press/#demo"><strong>▶ Watch the 71-Second Product Tour (1080p with Narration &amp; Captions)</strong></a>
+</p>
 
 ---
 

@@ -1,0 +1,35 @@
+{
+    "version": "0.1.0",
+    "description": "Fast, lightweight native Windows local WordPress workspace with 1-click HTTPS, PHP/MariaDB switching, Site Shell, CLI, and safe AI assistant tools.",
+    "homepage": "https://sleeklocal.com/press/",
+    "license": "MIT",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/SleekEngine/sleeklocal-press/releases/download/v0.1.0/SleekLocal-Press-v0.1.0-windows-amd64-portable.zip",
+            "hash": "b0bab12244c4bbd821929d70fe9fea12af405b98289839a36545a48d2096df1b"
+        }
+    },
+    "bin": [
+        "slpress.exe",
+        "slpressd.exe"
+    ],
+    "shortcuts": [
+        [
+            "slpress-desktop.exe",
+            "SleekLocal Press"
+        ]
+    ],
+    "checkver": {
+        "github": "https://github.com/SleekEngine/sleeklocal-press"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/SleekEngine/sleeklocal-press/releases/download/v$version/SleekLocal-Press-v$version-windows-amd64-portable.zip",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS.txt"
+                }
+            }
+        }
+    }
+}
